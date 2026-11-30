@@ -10,7 +10,7 @@ LAT_MID = (SOUTH + NORTH) / 2                                          # middle 
 DLAT = 1 / 111.32                                                      # 1 km in degrees of latitude
 DLON = 1 / (111.32 * math.cos(math.radians(LAT_MID)))                  # 1 km in degrees of longitude
 NX, NY = math.ceil((EAST - WEST) / DLON), math.ceil((NORTH - SOUTH) / DLAT)  # number of columns, rows
-XS = WEST + (np.arange(NX) + 0.5) * DLON                               # longitude of each square's center
+XS = WEST + (np.arange(NX) + 0.5) * DLON                                # longitude of each square's center
 YS = NORTH - (np.arange(NY) + 0.5) * DLAT                              # latitude of each square's center (north -> south)
 SPECIES_URL = "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWSpeciesData/FeatureServer"  # CPW species
 PADUS_URL = "https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/PADUS3_0FederalFeeManagers_Authoritative/FeatureServer/0"  # protected land
@@ -172,7 +172,12 @@ def show_map(D):                                                       # statewi
     fig, ax = plt.subplots(figsize=(13, 8.5))                          # window size
     gray = 1 - D["score"] / 100                                        # score -> brightness (0 = white, 100 = black)
     img = np.dstack([gray, gray, gray])                                # grayscale as an RGB picture
-    img[D["pidx"] >= 0] = GREEN                                        # protected squares solid green
+
+    protected = D["pidx"] >= 0                                         # protected squares
+    blend_alpha = np.where(protected, 0.3, 1.0)                        # gives opacity for the green overlay
+    blended = img * (1 - blend_alpha[..., None]) + np.asarray(GREEN) * blend_alpha[..., None]
+    img[protected] = blended[protected]
+
     ax.imshow(img, extent=[WEST, WEST + NX * DLON, NORTH - NY * DLAT, NORTH], interpolation="nearest")  # draw it
     ax.set_xlim(WEST, EAST); ax.set_ylim(SOUTH, NORTH)                 # trim to the box
     ax.set_aspect(1 / math.cos(math.radians(LAT_MID)))                 # keep squares looking square
