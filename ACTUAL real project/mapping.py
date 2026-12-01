@@ -1,3 +1,9 @@
+from setup import WEST, EAST, NORTH, SOUTH, NX, NY, DLON, DLAT, LAT_MID, GREEN
+from load_data import load_species, load_protected, load_developed
+from scoring_table import compute, show_info
+import numpy as np
+import matplotlib.pyplot as plt
+import math
 # ---------------- MAP ----------------
 def show_map(D):                                                       
     """Draw the Colorado map: gray by score, protected land in green, clickable squares."""

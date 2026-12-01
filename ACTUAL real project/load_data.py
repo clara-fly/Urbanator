@@ -1,3 +1,8 @@
+from setup import get_json, query_features, burn, WEST, NORTH, NX, NY, DLON, DLAT, SPECIES_URL, PADUS_URL, NLCD_URL, DEV_CLASSES, PRIORITY, PADUS_FIELDS, SUB
+import numpy as np
+import io
+import matplotlib.pyplot as plt
+import requests
 
 # ---------------- LOAD DATA ----------------
 def load_species():

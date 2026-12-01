@@ -1,3 +1,7 @@
+from setup import WEST, NORTH, EAST, SOUTH, NX, NY, DLON, DLAT, DEV_THRESHOLD, DECAY_KM, MAX_KM
+import numpy as np
+import math
+import matplotlib.pyplot as plt
 
 # ---------------- SCORING ----------------
 def convolve(a, k):
