@@ -2,7 +2,7 @@
 # ---------------- LOAD DATA ----------------
 def load_species():
     """Pick the best range layer for each species, download it, and return one yes/no grid per species."""                                                 
-# one yes/no grid per species                                                   
+                                                                        # one yes/no grid per species                                                   
     options = {}                                                       # species -> {priority: (layer id, type)}
     for lyr in get_json(SPECIES_URL, {"f": "json"})["layers"]:         # every layer in the service
         name = " ".join(lyr["name"].split())                           # tidy double spaces
@@ -22,7 +22,7 @@ def load_species():
 
 def load_protected():
     """Download protected land, mark which squares it covers, and keep each area's owner details."""                                             
-# protected-land grid + owner details
+                                                                        # protected-land grid + owner details
     info = get_json(PADUS_URL, {"f": "json"})                          # layer description
     codes = {f["name"]: {str(c["code"]): c["name"] for c in f["domain"]["codedValues"]}  # code -> full name (e.g. BLM)
              for f in info["fields"] if (f.get("domain") or {}).get("codedValues")}  # only fields that use codes
@@ -33,7 +33,7 @@ def load_protected():
 
 def load_developed():                                                  
     """Download NLCD land cover and work out what fraction of each square is already built on."""
-# fraction of each square already built
+                                                                        # fraction of each square already built
     t_end = get_json(NLCD_URL, {"f": "json"})["timeInfo"]["timeExtent"][1]  # newest NLCD year available
     frac, T = np.zeros((NY, NX)), 150                                  # result grid, tile size in squares
     tiles = [(r, c) for r in range(0, NY, T) for c in range(0, NX, T)]  # split state into tiles

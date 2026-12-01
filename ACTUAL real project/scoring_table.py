@@ -2,7 +2,7 @@
 # ---------------- SCORING ----------------
 def convolve(a, k):
     """For every square, add up the surrounding squares multiplied by their weights (a fast FFT shortcut)."""                                                    
-# sum of k-weighted neighbors (via FFT, fast)
+                                                                        # sum of k-weighted neighbors (via FFT, fast)
     s = (a.shape[0] + k.shape[0] - 1, a.shape[1] + k.shape[1] - 1)     # padded size
     out = np.fft.irfft2(np.fft.rfft2(a, s) * np.fft.rfft2(k, s), s)    # multiply in frequency space
     h = k.shape[0] // 2                                                # kernel radius
@@ -10,7 +10,7 @@ def convolve(a, k):
 
 def compute(stack, dev_frac):     
     """Calculate each square's 0-100 urbanization score: half from species count, half from distance to development."""                                     
-# build all score grids
+                                                                        # build all score grids
     count = stack.sum(0)                                               # species per square
     developed = (dev_frac >= DEV_THRESHOLD).astype(float)              # 1 = developed square
     y, x = np.mgrid[-MAX_KM:MAX_KM + 1, -MAX_KM:MAX_KM + 1]            # offsets within 20 km

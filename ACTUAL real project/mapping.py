@@ -1,7 +1,7 @@
 # ---------------- MAP ----------------
 def show_map(D):                                                       
     """Draw the Colorado map: gray by score, protected land in green, clickable squares."""
-# statewide map
+                                                                       # statewide map
     fig, ax = plt.subplots(figsize=(13, 8.5))                          # window size
     gray = 1 - D["score"] / 100                                        # score -> brightness (0 = white, 100 = black)
     img = np.dstack([gray, gray, gray])                                # grayscale as an RGB picture
@@ -24,7 +24,7 @@ def show_map(D):
 
     def click(e):                                                      
         """When the map is left-clicked, open the popup for the square that was clicked."""  
-        # runs when you click the map
+                                                                       # runs when you click the map
         tb = getattr(fig.canvas, "toolbar", None)                      # zoom/pan toolbar
         if e.inaxes is ax and e.button == 1 and not (tb and tb.mode): show_info(D, e.ydata, e.xdata, block=False)  # left-click = popup
     fig.canvas.mpl_connect("button_press_event", click)                # hook up clicks
@@ -34,7 +34,7 @@ def show_map(D):
 # ---------------- MAIN ----------------
 def main():                                                            
     """Load all the data, compute the scores, then run the menu until the user quits."""
-# program start
+                                                                    # program start
     print("Loading species...");
     names, stack = load_species()                                      # CPW (species) data
 

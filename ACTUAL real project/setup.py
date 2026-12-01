@@ -26,7 +26,7 @@ GREEN = (0.12, 0.48, 0.2)                                              # protect
 # ---------------- DOWNLOAD HELPERS (kept in memory, nothing saved to disk) ----------------
 def get_json(url, params):  
     """Download data from a URL and return it as a Python dictionary, stopping if the server reports an error."""                                        
-    # GET a URL and return its JSON
+                                                                       # GET a URL and return its JSON
     r = requests.get(url, params=params, timeout=180)                  # send request
     r.raise_for_status()                                               # stop on HTTP errors
     data = r.json()                                                    # parse JSON
@@ -35,7 +35,7 @@ def get_json(url, params):
 
 def query_features(layer_url, fields=""):
     """Download every shape in an ArcGIS layer that touches the Colorado box, one page at a time."""                          
- # download all polygons in the Colorado box
+                                                                        # download all polygons in the Colorado box
     params = {"where": "1=1", "geometry": f"{WEST},{SOUTH},{EAST},{NORTH}",  # everything inside the box
               "geometryType": "esriGeometryEnvelope", "inSR": 4326, "outSR": 4326,  # box and output in lat/lon
               "outFields": fields, "maxAllowableOffset": 0.003,        # attributes wanted; simplify shapes ~300 m
@@ -52,14 +52,14 @@ def query_features(layer_url, fields=""):
 
 def span(pts):
     """Find which rows and columns of the grid a shape's bounding box covers."""                                                      
-    # grid rows/cols covered by a set of points                                                         
+                                                                         # grid rows/cols covered by a set of points                                                         
     c0, c1 = np.searchsorted(XS, [pts[:, 0].min(), pts[:, 0].max()])   # first/last column inside
     r0, r1 = np.searchsorted(-YS, [-pts[:, 1].max(), -pts[:, 1].min()])  # first/last row inside
     return r0, r1, c0, c1                                              # row and column range
 
 def burn(feats, numbered=False):
     """Mark which grid squares fall inside each shape (yes/no, or the shape's number), with holes cut out."""                                
-    # paint polygons onto the 1 km grid                                       
+                                                                         # paint polygons onto the 1 km grid                                       
     out = np.full((NY, NX), -1) if numbered else np.zeros((NY, NX), bool)  # polygon number per square, or yes/no
     for i, f in enumerate(feats):                                      # each polygon feature
         g = f.get("geometry") or {}                                    # its shape
