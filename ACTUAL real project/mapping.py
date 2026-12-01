@@ -35,6 +35,7 @@ def show_map(D):
         if e.inaxes is ax and e.button == 1 and not (tb and tb.mode): show_info(D, e.ydata, e.xdata, block=False)  # left-click = popup
     fig.canvas.mpl_connect("button_press_event", click)                # hook up clicks
 
+    plt.savefig("figure1.png", dpi=200, bbox_inches="tight")
     plt.show()                                                         # display until closed
 
 # ---------------- MAIN ----------------
