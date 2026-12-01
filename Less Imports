@@ -24,14 +24,18 @@ PADUS_FIELDS = ["Own_Name", "Own_Type", "Mang_Name", "Unit_Nm", "Des_Tp"]  # pro
 GREEN = (0.12, 0.48, 0.2)                                              # protected-land color (RGB)
 
 # ---------------- DOWNLOAD HELPERS (kept in memory, nothing saved to disk) ----------------
-def get_json(url, params):                                             # GET a URL and return its JSON
+def get_json(url, params):  
+    """Download data from a URL and return it as a Python dictionary, stopping if the server reports an error."""                                        
+    # GET a URL and return its JSON
     r = requests.get(url, params=params, timeout=180)                  # send request
     r.raise_for_status()                                               # stop on HTTP errors
     data = r.json()                                                    # parse JSON
     if "error" in data: raise RuntimeError(data["error"])              # stop on ArcGIS errors
     return data                                                        # hand back the result
 
-def query_features(layer_url, fields=""):                              # download all polygons in the Colorado box
+def query_features(layer_url, fields=""):
+    """Download every shape in an ArcGIS layer that touches the Colorado box, one page at a time."""                          
+ # download all polygons in the Colorado box
     params = {"where": "1=1", "geometry": f"{WEST},{SOUTH},{EAST},{NORTH}",  # everything inside the box
               "geometryType": "esriGeometryEnvelope", "inSR": 4326, "outSR": 4326,  # box and output in lat/lon
               "outFields": fields, "maxAllowableOffset": 0.003,        # attributes wanted; simplify shapes ~300 m
@@ -46,12 +50,16 @@ def query_features(layer_url, fields=""):                              # downloa
         if not batch or (len(batch) < 2000 and not more): return feats  # last page reached
         offset += len(batch)                                           # move to next page
 
-def span(pts):                                                         # grid rows/cols covered by a set of points
+def span(pts):
+    """Find which rows and columns of the grid a shape's bounding box covers."""                                                      
+    # grid rows/cols covered by a set of points                                                         
     c0, c1 = np.searchsorted(XS, [pts[:, 0].min(), pts[:, 0].max()])   # first/last column inside
     r0, r1 = np.searchsorted(-YS, [-pts[:, 1].max(), -pts[:, 1].min()])  # first/last row inside
     return r0, r1, c0, c1                                              # row and column range
 
-def burn(feats, numbered=False):                                       # paint polygons onto the 1 km grid
+def burn(feats, numbered=False):
+    """Mark which grid squares fall inside each shape (yes/no, or the shape's number), with holes cut out."""                                
+    # paint polygons onto the 1 km grid                                       
     out = np.full((NY, NX), -1) if numbered else np.zeros((NY, NX), bool)  # polygon number per square, or yes/no
     for i, f in enumerate(feats):                                      # each polygon feature
         g = f.get("geometry") or {}                                    # its shape
@@ -72,7 +80,9 @@ def burn(feats, numbered=False):                                       # paint p
     return out                                                         # finished grid
 
 # ---------------- LOAD DATA ----------------
-def load_species():                                                    # one yes/no grid per species
+def load_species():
+    """Pick the best range layer for each species, download it, and return one yes/no grid per species."""                                                 
+# one yes/no grid per species                                                   
     options = {}                                                       # species -> {priority: (layer id, type)}
     for lyr in get_json(SPECIES_URL, {"f": "json"})["layers"]:         # every layer in the service
         name = " ".join(lyr["name"].split())                           # tidy double spaces
@@ -90,7 +100,9 @@ def load_species():                                                    # one yes
         names.append(sp + ("" if suffix == "Overall Range" else f" ({suffix})"))  # label, noting non-overall layers
     return names, np.stack(masks)                                      # list + 3D array [species, row, col]
 
-def load_protected():                                                  # protected-land grid + owner details
+def load_protected():
+    """Download protected land, mark which squares it covers, and keep each area's owner details."""                                             
+# protected-land grid + owner details
     info = get_json(PADUS_URL, {"f": "json"})                          # layer description
     codes = {f["name"]: {str(c["code"]): c["name"] for c in f["domain"]["codedValues"]}  # code -> full name (e.g. BLM)
              for f in info["fields"] if (f.get("domain") or {}).get("codedValues")}  # only fields that use codes
@@ -99,7 +111,9 @@ def load_protected():                                                  # protect
               for k, v in ((k, (f.get("properties") or {}).get(k)) for k in PADUS_FIELDS)} for f in feats]  # per polygon
     return burn(feats, numbered=True), attrs                           # grid of polygon numbers + details
 
-def load_developed():                                                  # fraction of each square already built
+def load_developed():                                                  
+    """Download NLCD land cover and work out what fraction of each square is already built on."""
+# fraction of each square already built
     t_end = get_json(NLCD_URL, {"f": "json"})["timeInfo"]["timeExtent"][1]  # newest NLCD year available
     frac, T = np.zeros((NY, NX)), 150                                  # result grid, tile size in squares
     tiles = [(r, c) for r in range(0, NY, T) for c in range(0, NX, T)]  # split state into tiles
@@ -119,13 +133,17 @@ def load_developed():                                                  # fractio
     return frac                                                        # developed fraction grid
 
 # ---------------- SCORING ----------------
-def convolve(a, k):                                                    # sum of k-weighted neighbors (via FFT, fast)
+def convolve(a, k):
+    """For every square, add up the surrounding squares multiplied by their weights (a fast FFT shortcut)."""                                                    
+# sum of k-weighted neighbors (via FFT, fast)
     s = (a.shape[0] + k.shape[0] - 1, a.shape[1] + k.shape[1] - 1)     # padded size
     out = np.fft.irfft2(np.fft.rfft2(a, s) * np.fft.rfft2(k, s), s)    # multiply in frequency space
     h = k.shape[0] // 2                                                # kernel radius
     return np.clip(out[h:h + a.shape[0], h:h + a.shape[1]], 0, None)   # crop back to grid, remove tiny negatives
 
-def compute(stack, dev_frac):                                          # build all score grids
+def compute(stack, dev_frac):     
+    """Calculate each square's 0-100 urbanization score: half from species count, half from distance to development."""                                     
+# build all score grids
     count = stack.sum(0)                                               # species per square
     developed = (dev_frac >= DEV_THRESHOLD).astype(float)              # 1 = developed square
     y, x = np.mgrid[-MAX_KM:MAX_KM + 1, -MAX_KM:MAX_KM + 1]            # offsets within 20 km
@@ -138,6 +156,7 @@ def compute(stack, dev_frac):                                          # build a
 
 # ---------------- POPUP TABLE ----------------
 def show_info(D, lat, lon, block=True):                                # popup for one square
+    """Show a popup table for the square at the given coordinates: protection, owner, score, and species."""
     if not (WEST <= lon <= EAST and SOUTH <= lat <= NORTH): return print("  Outside Colorado box.")  # bounds check
     r, c = min(int((NORTH - lat) / DLAT), NY - 1), min(int((lon - WEST) / DLON), NX - 1)  # find the square
     idx = D["pidx"][r, c]                                              # protected polygon number (-1 = none)
@@ -168,7 +187,9 @@ def show_info(D, lat, lon, block=True):                                # popup f
     plt.show() if block else fig.show()                                # wait, or open alongside the map
 
 # ---------------- MAP ----------------
-def show_map(D):                                                       # statewide map
+def show_map(D):                                                       
+    """Draw the Colorado map: gray by score, protected land in green, clickable squares."""
+# statewide map
     fig, ax = plt.subplots(figsize=(13, 8.5))                          # window size
     gray = 1 - D["score"] / 100                                        # score -> brightness (0 = white, 100 = black)
     img = np.dstack([gray, gray, gray])                                # grayscale as an RGB picture
@@ -189,7 +210,9 @@ def show_map(D):                                                       # statewi
     ax.plot([], [], "s", color=GREEN, markersize=12, label="Protected land - no building")  # green legend entry
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.07))        # show it under the map
 
-    def click(e):                                                      # runs when you click the map
+    def click(e):                                                      
+        """When the map is left-clicked, open the popup for the square that was clicked."""  
+        # runs when you click the map
         tb = getattr(fig.canvas, "toolbar", None)                      # zoom/pan toolbar
         if e.inaxes is ax and e.button == 1 and not (tb and tb.mode): show_info(D, e.ydata, e.xdata, block=False)  # left-click = popup
     fig.canvas.mpl_connect("button_press_event", click)                # hook up clicks
@@ -197,7 +220,9 @@ def show_map(D):                                                       # statewi
     plt.show()                                                         # display until closed
 
 # ---------------- MAIN ----------------
-def main():                                                            # program start
+def main():                                                            
+    """Load all the data, compute the scores, then run the menu until the user quits."""
+# program start
     print("Loading species...");
     names, stack = load_species()                                      # CPW (species) data
 
