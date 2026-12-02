@@ -15,7 +15,7 @@ YS = NORTH - (np.arange(NY) + 0.5) * DLAT                              # latitud
 SPECIES_URL = "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWSpeciesData/FeatureServer"  # CPW species
 PADUS_URL = "https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/PADUS3_0FederalFeeManagers_Authoritative/FeatureServer/0"  # protected land
 NLCD_URL = "https://di-nlcd.img.arcgis.com/arcgis/rest/services/USA_NLCD_Annual_LandCover/ImageServer"  # land cover
-PRIORITY = ["Overall Range", "Breeding Range", "HUC 12 Presence"]      # species layer preference, best first
+PRIORITY = ["Breeding Range","Overall Range", "HUC 12 Presence"]      # species layer preference, best first
 DEV_CLASSES = (22, 23, 24)                                             # NLCD low/medium/high intensity developed
 DEV_THRESHOLD = 0.25                                                   # square is "developed" if >=25% built
 DECAY_KM, MAX_KM = 5.0, 20                                             # weight = e^(-d/5), ignore beyond 20 km
