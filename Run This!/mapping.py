@@ -4,6 +4,7 @@ from scoring_table import compute, show_info
 import numpy as np
 import matplotlib.pyplot as plt
 import math
+
 # ---------------- MAP ----------------
 def show_map(D):                                                       
     """Draw the Colorado map: gray by score, protected land in green, clickable squares."""
