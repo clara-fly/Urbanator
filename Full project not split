@@ -240,7 +240,7 @@ def main():
         ch = input("\n1 = look up coordinates, 2 = show map, q = quit: ").strip().lower()  # ask user
         if ch == "1":                                                  # coordinate lookup
             try: lat, lon = map(float, input("lat, lon (e.g. 39.7555, -105.2211): ").replace(",", " ").split())  # read numbers
-            except ValueError: print("  Enter two numbers."); continue  # bad input
+            except ValueError: print("  Enter two numbers."); continue # bad input
             show_info(D, lat, lon)                                     # popup table
         elif ch == "2": show_map(D)                                    # map
         elif ch == "q": break                                          # exit
