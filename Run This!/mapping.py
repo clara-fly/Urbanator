@@ -1,4 +1,4 @@
-from setup import WEST, EAST, NORTH, SOUTH, NX, NY, DLON, DLAT, LAT_MID, GREEN
+from settings import WEST, EAST, NORTH, SOUTH, NX, NY, DLON, DLAT, LAT_MID, GREEN
 from load_data import load_species, load_protected, load_developed
 from scoring_table import compute, show_info
 import numpy as np
@@ -13,10 +13,8 @@ def show_map(D):
     gray = 1 - D["score"] / 100                                        # score -> brightness (0 = white, 100 = black)
     img = np.dstack([gray, gray, gray])                                # grayscale as an RGB picture
 
-    protected = D["pidx"] >= 0                                         # collect protected squares (value >= 0)
-    blend_alpha = np.where(protected, 0.3, 1.0)                        # gives opacity for the green overlay
-    blended = img * (1 - blend_alpha[..., None]) + np.asarray(GREEN) * blend_alpha[..., None]
-    img[protected] = blended[protected]
+    protected = D["pidx"] >= 0                                         # find protected squares
+    img[protected] = img[protected] * 0.7 + np.asarray(GREEN) * 0.3   # blend them with green
 
     ax.imshow(img, extent=[WEST, WEST + NX * DLON, NORTH - NY * DLAT, NORTH], interpolation="nearest")  # draw it
     ax.set_xlim(WEST, EAST); ax.set_ylim(SOUTH, NORTH)                 # trim to the box
