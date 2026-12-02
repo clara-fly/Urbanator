@@ -1,7 +1,6 @@
 import io, math                                                        # standard library: in-memory bytes, math
 import numpy as np                                                     # grid math
 import requests                                                        # talks to the ArcGIS servers
-import matplotlib.pyplot as plt                                        # map, popup tables, and reading the NLCD image
 from matplotlib.path import Path                                       # point-in-polygon test (part of matplotlib)
 
 # ---------------- SETTINGS ----------------
