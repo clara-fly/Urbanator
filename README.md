@@ -1,3 +1,3 @@
 # Urbanator
 
-HELP.
+setup -> load_data -> scoring_table -> mapping
