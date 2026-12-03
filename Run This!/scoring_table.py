@@ -1,25 +1,28 @@
-from settings import WEST, NORTH, EAST, SOUTH, NX, NY, DLON, DLAT, DEV_THRESHOLD, DECAY_KM, MAX_KM
+from setup import WEST, NORTH, EAST, SOUTH, NX, NY, DLON, DLAT, DEV_THRESHOLD, DECAY_KM, MAX_KM
 import numpy as np
 import math
 import matplotlib.pyplot as plt
 
 # ---------------- SCORING ----------------
-def convolve(a, k):
-    """For every square, add up the surrounding squares multiplied by their weights (a fast FFT shortcut)."""                                                    
-                                                                        # sum of k-weighted neighbors (via FFT, fast)
-    s = (a.shape[0] + k.shape[0] - 1, a.shape[1] + k.shape[1] - 1)     # padded size
-    out = np.fft.irfft2(np.fft.rfft2(a, s) * np.fft.rfft2(k, s), s)    # multiply in frequency space
-    h = k.shape[0] // 2                                                # kernel radius
-    return np.clip(out[h:h + a.shape[0], h:h + a.shape[1]], 0, None)   # crop back to grid, remove tiny negatives
+def nearby_development(developed):                                     # weighted count of developed squares within 20 km
+    """For every square, add up developed squares within 20 km, each weighted by e^(-distance/5)."""
+    near = np.zeros((NY, NX))                                          # running total for every square, starts at 0
+    padded = np.pad(developed, MAX_KM)                                 # add a 20-square border of zeros around the map
+    for dy in range(-MAX_KM, MAX_KM + 1):                              # every offset up/down, -20 to +20
+        for dx in range(-MAX_KM, MAX_KM + 1):                          # every offset left/right, -20 to +20
+            d = math.hypot(dx, dy)                                     # distance of this offset in km
+            if d > MAX_KM: continue                                    # skip offsets past 20 km (the corners)
+            w = math.exp(-d / DECAY_KM)                                # this offset's weight, e^(-d/5)
+            near += w * padded[MAX_KM + dy : MAX_KM + dy + NY,         # the whole map shifted by (dy, dx)...
+                               MAX_KM + dx : MAX_KM + dx + NX]         # ...times its weight, added to the total
+    return near
 
 def compute(stack, dev_frac):     
     """Calculate each square's 0-100 urbanization score: half from species count, half from distance to development."""                                     
                                                                         # build all score grids
     count = stack.sum(0)                                               # species per square
     developed = (dev_frac >= DEV_THRESHOLD).astype(float)              # 1 = developed square
-    y, x = np.mgrid[-MAX_KM:MAX_KM + 1, -MAX_KM:MAX_KM + 1]            # offsets within 20 km
-    d = np.hypot(x, y)                                                 # distance in km
-    near = convolve(developed, np.where(d <= MAX_KM, np.exp(-d / DECAY_KM), 0))  # e^(-d/5) weighted, 0 past 20 km
+    near = nearby_development(developed)
     ref = np.percentile(near[near > 1e-9], 99) if (near > 1e-9).any() else 1  # 99th percentile as "fully urban"
     sp_part = 50 * count / max(count.max(), 1)                         # species half: more species = higher
     px_part = 50 * (1 - np.clip(near / ref, 0, 1))                     # proximity half: less nearby = higher
