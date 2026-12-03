@@ -14,7 +14,7 @@ def show_map(D):
     img = np.dstack([gray, gray, gray])                                # grayscale as an RGB picture
 
     protected = D["pidx"] >= 0                                         # find protected squares
-    img[protected] = img[protected] * 0.7 + np.asarray(GREEN) * 0.3   # blend them with green
+    img[protected] = img[protected] * 0.7 + np.asarray(GREEN) * 0.3    # blend them with green
 
     ax.imshow(img, extent=[WEST, WEST + NX * DLON, NORTH - NY * DLAT, NORTH], interpolation="nearest")  # draw it
     ax.set_xlim(WEST, EAST); ax.set_ylim(SOUTH, NORTH)                 # trim to the box
