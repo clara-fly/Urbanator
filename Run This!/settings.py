@@ -57,23 +57,27 @@ def span(pts):
     return r0, r1, c0, c1                                              # row and column range
 
 def burn(feats, numbered=False):
-    """Mark which grid squares fall inside each shape (yes/no, or the shape's number), with holes cut out."""                                
-                                                                         # paint polygons onto the 1 km grid                                       
+    """Mark which grid squares fall inside each shape (yes/no, or the shape's number), with holes cut out."""
+                                                                         # paint polygons onto the 1 km grid
     out = np.full((NY, NX), -1) if numbered else np.zeros((NY, NX), bool)  # polygon number per square, or yes/no
     for i, f in enumerate(feats):                                      # each polygon feature
         g = f.get("geometry") or {}                                    # its shape
         polys = {"Polygon": [g.get("coordinates")], "MultiPolygon": g.get("coordinates")}.get(g.get("type")) or []  # list of polygons
-        rings = [np.asarray(r) for p in polys for r in p if len(r) > 2]  # outer edges + holes
-        if not rings: continue                                         # nothing to draw
-        R0, R1, C0, C1 = span(np.vstack(rings))                        # feature's grid window
+        polys = [[np.asarray(r) for r in (p or []) if len(r) > 2] for p in polys]  # each polygon = its own list of rings (outer edge + holes)
+        polys = [p for p in polys if p]                                # drop polygons with no usable ring
+        if not polys: continue                                         # nothing to draw
+        R0, R1, C0, C1 = span(np.vstack([r for p in polys for r in p]))  # feature's grid window
         if R0 >= R1 or C0 >= C1: continue                              # too small / outside grid
-        inside = np.zeros((R1 - R0, C1 - C0), bool)                    # local yes/no window
-        for ring in rings:                                             # each ring
-            r0, r1, c0, c1 = span(ring)                                # ring's own window
-            if r0 >= r1 or c0 >= c1: continue                          # skip tiny rings
-            gx, gy = np.meshgrid(XS[c0:c1], YS[r0:r1])                 # square centers in that window
-            hit = Path(ring).contains_points(np.c_[gx.ravel(), gy.ravel()]).reshape(gx.shape)  # centers inside ring
-            inside[r0 - R0:r1 - R0, c0 - C0:c1 - C0] ^= hit            # flip = holes cancel out correctly
+        inside = np.zeros((R1 - R0, C1 - C0), bool)                    # local yes/no window for the whole feature
+        for rings in polys:                                            # each polygon (a MultiPolygon part)
+            part = np.zeros_like(inside)                               # this polygon on its own
+            for ring in rings:                                         # its outer edge and holes
+                r0, r1, c0, c1 = span(ring)                            # ring's own window
+                if r0 >= r1 or c0 >= c1: continue                      # skip tiny rings
+                gx, gy = np.meshgrid(XS[c0:c1], YS[r0:r1])             # square centers in that window
+                hit = Path(ring).contains_points(np.c_[gx.ravel(), gy.ravel()]).reshape(gx.shape)  # centers inside ring
+                part[r0 - R0:r1 - R0, c0 - C0:c1 - C0] ^= hit          # flip = holes cancel out, but only within this polygon
+            inside |= part                                             # parts combine as a union, so overlaps stay filled
         if numbered: out[R0:R1, C0:C1][inside] = i                     # store polygon number
         else: out[R0:R1, C0:C1] |= inside                              # mark as present
-    return out                                                         # finished grid
+    return out                                                         # finished grid                                                       # finished grid

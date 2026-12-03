@@ -1,4 +1,4 @@
-from setup import WEST, EAST, NORTH, SOUTH, NX, NY, DLON, DLAT, LAT_MID, GREEN
+from settings import WEST, EAST, NORTH, SOUTH, NX, NY, DLON, DLAT, LAT_MID, GREEN
 from load_data import load_species, load_protected, load_developed
 from scoring_table import compute, show_info
 import numpy as np
