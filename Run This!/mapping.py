@@ -10,7 +10,7 @@ def show_map(D):
     """Draw the Colorado map: gray by score, protected land in green, clickable squares."""
                                                                        # statewide map
     fig, ax = plt.subplots(figsize=(13, 8.5))                          # window size
-    gray = 1 - D["score"] / 100                                        # score -> brightness (0 = white, 100 = black)
+    gray = 1 - D["score"] / 100                                        # score (0 = white, 100 = black) -> brightness (0.0=black, 1.0=white)
     img = np.dstack([gray, gray, gray])                                # grayscale as an RGB picture
 
     protected = D["pidx"] >= 0                                         # find protected squares
