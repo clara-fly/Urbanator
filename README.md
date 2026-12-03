@@ -5,4 +5,4 @@ Our project requires the following packages: numpy, requests, matplotlib.path, i
 
 The files should be run in the following order: settings -> load_data -> scoring_table -> mapping.
 
-Everything is kept in memory, nothing saved to disk.
+Everything is kept in memory, nothing is saved to your disk.
